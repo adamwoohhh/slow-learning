@@ -18,7 +18,7 @@ tags:
 
 | 主题 | 状态 | 路线图 | 日志 | 资料 | 下一次继续 |
 | --- | --- | --- | --- | --- | --- |
-| Superpowers 到底让 Agent 做了什么？ | 已初始化，待第一次学习 | [roadmap.md](../subjects/superpowers-agent/roadmap.md) | [superpowers-agent.md](superpowers-agent.md) | [sources/index.md](../subjects/superpowers-agent/sources/index.md) | 从路线图的“第一站：先建立 Agent 基线行为”继续 |
+| Superpowers 到底让 Agent 做了什么？ | 学习中：第一站 | [roadmap.md](../subjects/superpowers-agent/roadmap.md) | [superpowers-agent.md](superpowers-agent.md) | [sources/index.md](../subjects/superpowers-agent/sources/index.md) | 继续区分普通 Agent 与 Superpowers Agent 的行动链条 |
 
 ## 维护规则
 
