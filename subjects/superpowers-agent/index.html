@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SUPERPOWERS // 设计拆解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Spline+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0b0d;
+    --bg-2:#101216;
+    --panel:#14171c;
+    --panel-2:#191d23;
+    --line:rgba(232,233,228,.09);
+    --line-strong:rgba(232,233,228,.16);
+    --ink:#e9ebe4;
+    --muted:#8b8f87;
+    --muted-2:#5e625b;
+    --volt:#c8f135;
+    --volt-dim:#9bbb2b;
+    --red:#ff4b39;
+    --red-dim:#c4392c;
+    --blue:#5fa8ff;
+    --radius:14px;
+    --maxw:1180px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Spline Sans',system-ui,sans-serif;
+    font-weight:300;
+    line-height:1.6;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* blueprint grid + voltage atmosphere */
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:-2;
+    background:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(ellipse 120% 90% at 50% 0%,#000 35%,transparent 78%);
+    opacity:.5;
+  }
+  body::after{
+    content:"";
+    position:fixed;inset:0;z-index:-3;
+    background:
+      radial-gradient(60% 50% at 78% -5%,rgba(200,241,53,.14),transparent 60%),
+      radial-gradient(45% 40% at 5% 18%,rgba(95,168,255,.07),transparent 60%);
+  }
+  /* grain */
+  .grain{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.045;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .volt{color:var(--volt)}
+  .red{color:var(--red)}
+
+  /* ---------- top bar ---------- */
+  header.bar{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,40px);
+    background:linear-gradient(180deg,rgba(10,11,13,.92),rgba(10,11,13,.4) 70%,transparent);
+    backdrop-filter:blur(8px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-family:'Big Shoulders Display';font-weight:800;letter-spacing:.04em;font-size:18px}
+  .bolt{width:18px;height:22px;color:var(--volt);filter:drop-shadow(0 0 8px rgba(200,241,53,.6))}
+  nav.links{display:flex;gap:22px}
+  nav.links a{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.06em;color:var(--muted);transition:color .25s;position:relative;padding:4px 0}
+  nav.links a:hover{color:var(--ink)}
+  nav.links a.active{color:var(--volt)}
+  nav.links a::after{content:"";position:absolute;left:0;bottom:-2px;height:1px;width:0;background:var(--volt);transition:width .3s}
+  nav.links a:hover::after,nav.links a.active::after{width:100%}
+  @media(max-width:760px){nav.links{display:none}}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+
+  /* ---------- hero ---------- */
+  .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative;padding-top:80px}
+  .hero .kicker{
+    font-family:'IBM Plex Mono';font-size:12.5px;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--volt);display:flex;align-items:center;gap:12px;margin-bottom:26px;
+    opacity:0;transform:translateY(14px);animation:rise .8s .1s forwards cubic-bezier(.2,.7,.2,1)
+  }
+  .hero .kicker::before{content:"";width:42px;height:1px;background:var(--volt)}
+  h1.title{
+    font-family:'Big Shoulders Display';font-weight:900;
+    font-size:clamp(58px,15vw,210px);line-height:.82;letter-spacing:-.01em;
+    text-transform:uppercase;margin:0 0 6px;
+  }
+  h1.title .l1,h1.title .l2{display:block;overflow:hidden}
+  h1.title span.in{display:inline-block;transform:translateY(108%);animation:slideUp 1s forwards cubic-bezier(.16,1,.3,1)}
+  h1.title .l1 span.in{animation-delay:.18s}
+  h1.title .l2 span.in{animation-delay:.32s;color:var(--volt);text-shadow:0 0 50px rgba(200,241,53,.45)}
+  .hero .lead{
+    max-width:620px;font-size:clamp(17px,2.3vw,21px);color:var(--muted);margin-top:30px;font-weight:300;
+    opacity:0;transform:translateY(16px);animation:rise .9s .6s forwards cubic-bezier(.2,.7,.2,1)
+  }
+  .hero .lead b{color:var(--ink);font-weight:500}
+  .stat-row{
+    display:flex;flex-wrap:wrap;gap:14px;margin-top:42px;
+    opacity:0;transform:translateY(16px);animation:rise .9s .8s forwards cubic-bezier(.2,.7,.2,1)
+  }
+  .stat{
+    border:1px solid var(--line-strong);border-radius:100px;padding:9px 18px;
+    font-family:'IBM Plex Mono';font-size:12.5px;letter-spacing:.04em;color:var(--muted);
+    display:flex;align-items:center;gap:9px;background:rgba(20,23,28,.5)
+  }
+  .stat b{color:var(--ink);font-weight:600}
+  .stat .dot{width:7px;height:7px;border-radius:50%;background:var(--volt);box-shadow:0 0 10px var(--volt)}
+  .scrollcue{
+    position:absolute;bottom:30px;left:clamp(16px,4vw,40px);
+    font-family:'IBM Plex Mono';font-size:11px;letter-spacing:.2em;color:var(--muted-2);
+    display:flex;align-items:center;gap:10px;opacity:0;animation:rise 1s 1.1s forwards
+  }
+  .scrollcue .bar{width:1px;height:34px;background:linear-gradient(var(--volt),transparent);animation:cue 1.8s infinite}
+
+  /* ---------- section scaffolding ---------- */
+  section{padding:clamp(70px,11vh,130px) 0;position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+  .sec-num{font-family:'IBM Plex Mono';font-size:13px;color:var(--volt);letter-spacing:.1em}
+  h2.sec-title{font-family:'Big Shoulders Display';font-weight:800;font-size:clamp(34px,6vw,68px);line-height:.95;text-transform:uppercase;letter-spacing:-.005em}
+  .sec-sub{color:var(--muted);max-width:660px;margin-top:14px;font-size:16.5px}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+  .reveal.show{opacity:1;transform:none}
+
+  /* ---------- narrative ---------- */
+  .narr{display:grid;grid-template-columns:160px 1fr;gap:40px;align-items:start}
+  .narr .rail{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.14em;color:var(--muted-2);text-transform:uppercase;line-height:1.8;border-left:1px solid var(--line-strong);padding-left:16px;position:sticky;top:100px}
+  .narr .body{font-size:clamp(19px,2.6vw,27px);font-weight:300;line-height:1.55;color:var(--muted)}
+  .narr .body strong{color:var(--ink);font-weight:500}
+  .narr .body em{font-style:normal;color:var(--volt);font-weight:500}
+  .narr .body p+p{margin-top:26px}
+  @media(max-width:720px){.narr{grid-template-columns:1fr}.narr .rail{position:static;border-left:none;border-top:1px solid var(--line-strong);padding:14px 0 0}}
+
+  /* ---------- core loop ---------- */
+  .loop{display:grid;grid-template-columns:1fr;gap:0;margin-top:18px;position:relative}
+  .step{
+    position:relative;display:grid;grid-template-columns:74px 1fr;gap:8px;cursor:pointer;
+    padding:0 0 8px;
+  }
+  .step .gutter{position:relative;display:flex;justify-content:center}
+  .step .gutter::before{content:"";position:absolute;top:0;bottom:-8px;width:2px;background:var(--line-strong)}
+  .step:last-child .gutter::before{bottom:auto;height:34px}
+  .step .node{
+    position:relative;z-index:2;margin-top:18px;width:46px;height:46px;border-radius:50%;
+    background:var(--panel);border:2px solid var(--line-strong);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Big Shoulders Display';font-weight:800;font-size:20px;color:var(--muted);
+    transition:.35s
+  }
+  .step.open .node,.step:hover .node{border-color:var(--volt);color:var(--volt);box-shadow:0 0 0 5px rgba(200,241,53,.1),0 0 22px rgba(200,241,53,.25)}
+  .step .card{
+    border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,var(--panel),var(--bg-2));
+    padding:20px 22px;margin:10px 0;transition:.35s;
+  }
+  .step:hover .card{border-color:var(--line-strong)}
+  .step.open .card{border-color:rgba(200,241,53,.35);background:linear-gradient(180deg,#171b16,var(--bg-2))}
+  .step .card h3{font-family:'Big Shoulders Display';font-weight:700;font-size:25px;text-transform:uppercase;letter-spacing:.01em;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .step .card .tag{font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:.08em;color:var(--volt);border:1px solid rgba(200,241,53,.4);border-radius:4px;padding:2px 7px;text-transform:uppercase}
+  .step .card .short{color:var(--muted);font-size:15px;margin-top:4px}
+  .step .detail{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .4s;opacity:0}
+  .step.open .detail{max-height:340px;opacity:1;margin-top:14px}
+  .step .detail .inner{border-top:1px dashed var(--line-strong);padding-top:14px;font-size:15px;line-height:1.65}
+  .step .detail .inner .pull{color:var(--ink);font-style:italic;border-left:2px solid var(--volt);padding-left:12px;margin:10px 0;font-size:14.5px}
+  .step .detail ul{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:7px}
+  .step .detail li{padding-left:18px;position:relative;color:var(--muted);font-size:14.5px}
+  .step .detail li::before{content:"▸";position:absolute;left:0;color:var(--volt)}
+  .step .plus{margin-left:auto;font-family:'IBM Plex Mono';color:var(--muted);font-size:20px;transition:.35s}
+  .step.open .plus{transform:rotate(45deg);color:var(--volt)}
+
+  /* ---------- skills ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 30px}
+  .chip{
+    font-family:'IBM Plex Mono';font-size:12.5px;letter-spacing:.04em;color:var(--muted);
+    border:1px solid var(--line-strong);border-radius:100px;padding:8px 16px;cursor:pointer;
+    background:transparent;transition:.25s;display:flex;align-items:center;gap:8px
+  }
+  .chip:hover{color:var(--ink);border-color:var(--muted)}
+  .chip.on{background:var(--volt);color:#10130a;border-color:var(--volt);font-weight:500}
+  .chip .c{width:8px;height:8px;border-radius:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px}
+  .skill{
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);
+    padding:18px;cursor:pointer;transition:.35s;position:relative;overflow:hidden;min-height:128px
+  }
+  .skill::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cat,var(--muted));opacity:.8;transition:.3s}
+  .skill:hover{transform:translateY(-3px);border-color:var(--line-strong);background:var(--panel-2)}
+  .skill .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .skill .name{font-family:'Big Shoulders Display';font-weight:700;font-size:21px;text-transform:uppercase;line-height:1;letter-spacing:.01em}
+  .skill .badge{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.06em;padding:3px 6px;border-radius:4px;white-space:nowrap;border:1px solid currentColor}
+  .badge.rigid{color:var(--red)}
+  .badge.gate{color:var(--volt)}
+  .badge.flex{color:var(--blue)}
+  .skill .cat-label{font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin-top:14px}
+  .skill .blurb{color:var(--muted);font-size:14px;line-height:1.5;max-height:0;overflow:hidden;opacity:0;transition:max-height .45s,opacity .4s,margin .4s}
+  .skill.open{background:var(--panel-2);border-color:var(--line-strong)}
+  .skill.open .blurb{max-height:200px;opacity:1;margin-top:12px}
+  .skill .hint{position:absolute;right:14px;bottom:12px;font-family:'IBM Plex Mono';font-size:11px;color:var(--muted-2);transition:.3s}
+  .skill:hover .hint{color:var(--volt)}
+  .skill.hide{display:none}
+
+  /* ---------- flow map (串联方式) ---------- */
+  .props{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 30px}
+  .prop{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted);border:1px solid var(--line-strong);border-radius:100px;padding:7px 15px;display:flex;align-items:center;gap:9px;background:rgba(20,23,28,.4)}
+  .prop b{color:var(--volt);font-weight:500}
+  .prop .n{font-family:'Big Shoulders Display';font-size:15px;color:var(--volt);font-weight:800}
+
+  .fmap{max-width:740px;margin:0 auto;position:relative}
+  .dispatch{
+    border:1.5px dashed rgba(200,241,53,.5);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(200,241,53,.09),transparent);
+    padding:20px 22px 18px;text-align:center;position:relative;cursor:pointer;transition:.3s
+  }
+  .dispatch:hover{border-color:var(--volt);background:linear-gradient(180deg,rgba(200,241,53,.14),transparent)}
+  .dispatch .badge{position:absolute;top:-10px;left:20px;background:var(--volt);color:#10130a;font-family:'IBM Plex Mono';font-size:10px;font-weight:600;letter-spacing:.08em;padding:3px 9px;border-radius:4px;text-transform:uppercase}
+  .dispatch .dlabel{font-family:'Big Shoulders Display';font-weight:800;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
+  .dispatch .dlabel b{color:var(--volt)}
+  .dispatch .dsub{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--muted);margin-top:7px;letter-spacing:.02em}
+  .dispatch .tap{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--muted-2);margin-top:8px}
+
+  .edge{display:flex;flex-direction:column;align-items:center;padding:3px 0}
+  .edge .line{width:2px;height:16px;background:linear-gradient(var(--line-strong),var(--volt-dim))}
+  .edge .line.b{background:linear-gradient(var(--volt-dim),var(--line-strong))}
+  .edge .trig{
+    font-family:'IBM Plex Mono';font-size:11.5px;color:var(--volt);
+    border:1px solid rgba(200,241,53,.35);background:rgba(200,241,53,.06);
+    border-radius:100px;padding:5px 15px;letter-spacing:.01em;text-align:center;max-width:94%;transition:.3s
+  }
+  .fmap.routing .trig{border-color:var(--volt);background:rgba(200,241,53,.16);box-shadow:0 0 14px rgba(200,241,53,.25)}
+
+  .fnode{
+    border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--panel);
+    padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;transition:.3s
+  }
+  .fnode:hover{border-color:var(--volt);background:var(--panel-2);transform:translateX(3px)}
+  .fnode .fn-name{font-family:'IBM Plex Mono';font-size:13.5px;color:var(--ink)}
+  .fnode .fn-role{font-family:'Big Shoulders Display';font-weight:700;font-size:18px;text-transform:uppercase;color:var(--muted);transition:.3s;white-space:nowrap}
+  .fnode:hover .fn-role{color:var(--volt)}
+
+  .fork{border:1px dashed rgba(95,168,255,.4);border-radius:var(--radius);padding:15px;background:rgba(95,168,255,.04)}
+  .fork .fk-h{font-family:'IBM Plex Mono';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);text-align:center;margin-bottom:12px}
+  .fork .fk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .fork .fk{border:1px solid var(--line-strong);border-radius:10px;padding:12px;background:var(--panel);transition:.3s}
+  .fork .fk:hover{border-color:var(--blue);transform:translateY(-2px)}
+  .fork .fk .nm{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--ink);line-height:1.3}
+  .fork .fk .ds{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.45}
+  @media(max-width:620px){.fork .fk-grid{grid-template-columns:1fr}}
+
+  .pair{display:flex;align-items:stretch;gap:0}
+  .pair .fnode{flex:1;border-radius:var(--radius) 0 0 var(--radius)}
+  .pair .fnode+.fnode{border-radius:0 var(--radius) var(--radius) 0;border-left:none}
+  .pair .arrowx{display:flex;align-items:center;padding:0 4px;font-family:'IBM Plex Mono';color:var(--volt);font-size:13px;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);background:var(--panel)}
+  @media(max-width:560px){.pair{flex-direction:column}.pair .fnode,.pair .fnode+.fnode{border-radius:var(--radius);border-left:1px solid var(--line-strong)}.pair .arrowx{transform:rotate(90deg);border:none;background:none;padding:2px}}
+
+  .aux{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:740px;margin:30px auto 0}
+  .aux .ax{border-radius:var(--radius);padding:20px;border:1px dashed var(--line-strong);transition:.3s}
+  .aux .ax.intr{background:linear-gradient(160deg,rgba(255,75,57,.06),var(--panel))}
+  .aux .ax.intr:hover{border-color:var(--red)}
+  .aux .ax.meta{background:linear-gradient(160deg,rgba(185,139,255,.06),var(--panel))}
+  .aux .ax.meta:hover{border-color:#b98bff}
+  .aux .ax .axk{font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;display:inline-block;padding:3px 9px;border-radius:4px;margin-bottom:12px}
+  .aux .ax.intr .axk{color:var(--red);border:1px solid var(--red-dim)}
+  .aux .ax.meta .axk{color:#b98bff;border:1px solid rgba(185,139,255,.4)}
+  .aux .ax h4{font-family:'Big Shoulders Display';font-weight:700;font-size:20px;text-transform:uppercase;margin-bottom:8px}
+  .aux .ax .nm{font-family:'IBM Plex Mono';font-size:12px;color:var(--ink);margin-bottom:8px}
+  .aux .ax p{color:var(--muted);font-size:13px;line-height:1.55}
+  .aux .ax p b{color:var(--ink);font-weight:500}
+  @media(max-width:620px){.aux{grid-template-columns:1fr}}
+
+  /* ---------- interrupt animation (中断 → 回到原处) ---------- */
+  .flowstage{position:relative}
+  .ix-overlay{position:absolute;top:0;left:0;pointer-events:none;z-index:6;overflow:visible}
+  .ix-path{fill:none;stroke:var(--red);stroke-width:2.5;stroke-linecap:round;opacity:0;transition:opacity .3s;filter:drop-shadow(0 0 6px rgba(255,75,57,.6))}
+  .ix-overlay.returning .ix-path{stroke:var(--volt);filter:drop-shadow(0 0 6px rgba(200,241,53,.6))}
+  .ix-dot{fill:var(--red);opacity:0;filter:drop-shadow(0 0 9px var(--red))}
+  .ix-overlay.returning .ix-dot{fill:var(--volt);filter:drop-shadow(0 0 9px var(--volt))}
+  .fnode.bugging{border-color:var(--red)!important;background:var(--panel-2);box-shadow:0 0 0 4px rgba(255,75,57,.12),0 0 24px rgba(255,75,57,.4)!important;transform:translateX(3px)}
+  .fnode.bugging .fn-role{color:var(--red)!important}
+  .fnode.fixed{border-color:var(--volt)!important;box-shadow:0 0 0 4px rgba(200,241,53,.14),0 0 24px rgba(200,241,53,.4)!important}
+  .fnode.fixed .fn-role{color:var(--volt)!important}
+  .ax.intr{cursor:pointer}
+  .ax.intr.firing{border-color:var(--red)!important;box-shadow:0 0 28px rgba(255,75,57,.4);transform:translateY(-2px)}
+  .ixhint{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--red);margin-top:12px;letter-spacing:.02em}
+
+  /* ---------- iron laws ---------- */
+  .laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+  .law{
+    border:1px solid var(--line-strong);border-radius:var(--radius);padding:24px;
+    background:linear-gradient(160deg,rgba(255,75,57,.05),var(--panel));
+    position:relative;overflow:hidden;transition:.4s
+  }
+  .law::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,75,57,.05) 0 8px,transparent 8px 16px);opacity:0;transition:.4s;pointer-events:none}
+  .law:hover{border-color:var(--red);transform:translateY(-3px)}
+  .law:hover::after{opacity:1}
+  .law.volt{background:linear-gradient(160deg,rgba(200,241,53,.06),var(--panel))}
+  .law.volt:hover{border-color:var(--volt)}
+  .law .from{font-family:'IBM Plex Mono';font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .law .from .d{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+  .law.volt .from .d{background:var(--volt);box-shadow:0 0 8px var(--volt)}
+  .law .rule{font-family:'Big Shoulders Display';font-weight:800;font-size:clamp(22px,3vw,28px);line-height:1.02;text-transform:uppercase;letter-spacing:.005em}
+  .law .gloss{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.55}
+  .law .gloss em{color:var(--ink);font-style:italic}
+
+  /* ---------- why grid ---------- */
+  .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;margin-top:18px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .why .cell{background:var(--bg-2);padding:28px 26px;transition:.35s;position:relative}
+  .why .cell:hover{background:var(--panel-2)}
+  .why .cell .ix{font-family:'IBM Plex Mono';font-size:12px;color:var(--volt);letter-spacing:.1em}
+  .why .cell h4{font-family:'Big Shoulders Display';font-weight:700;font-size:24px;text-transform:uppercase;margin:14px 0 10px;line-height:1.02}
+  .why .cell p{color:var(--muted);font-size:14.5px;line-height:1.6}
+  .why .cell p code{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--ink);background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px}
+
+  /* rationalization mini-table */
+  .rt{margin-top:42px;border:1px solid var(--line-strong);border-radius:var(--radius);overflow:hidden}
+  .rt .rt-head{display:grid;grid-template-columns:1fr 1fr;background:var(--panel-2);font-family:'IBM Plex Mono';font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .rt .rt-head div{padding:12px 18px}
+  .rt .rt-head div:first-child{color:var(--red)}
+  .rt .rt-head div:last-child{color:var(--volt);border-left:1px solid var(--line-strong)}
+  .rt .row{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);transition:.25s}
+  .rt .row:hover{background:rgba(255,255,255,.02)}
+  .rt .row div{padding:14px 18px;font-size:14.5px}
+  .rt .row div:first-child{color:var(--muted);font-style:italic}
+  .rt .row div:last-child{color:var(--ink);border-left:1px solid var(--line)}
+  @media(max-width:600px){.rt .rt-head,.rt .row{grid-template-columns:1fr}.rt .row div:last-child,.rt .rt-head div:last-child{border-left:none;border-top:1px dashed var(--line)}}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line-strong);padding:50px 0 70px;margin-top:40px}
+  footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  footer .big{font-family:'Big Shoulders Display';font-weight:900;font-size:clamp(40px,9vw,120px);line-height:.85;text-transform:uppercase;letter-spacing:-.01em;color:var(--panel-2);-webkit-text-stroke:1px var(--line-strong)}
+  footer .meta{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted);line-height:1.9;text-align:right}
+  footer .meta a:hover{color:var(--volt)}
+
+  @keyframes rise{to{opacity:1;transform:none}}
+  @keyframes slideUp{to{transform:translateY(0)}}
+  @keyframes cue{0%,100%{opacity:.3;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}h1.title span.in{transform:none}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header class="bar">
+  <div class="brand">
+    <svg class="bolt" viewBox="0 0 18 22" fill="currentColor"><path d="M10 0 0 13h6l-2 9 12-15h-7l3-7z"/></svg>
+    SUPERPOWERS
+  </div>
+  <nav class="links">
+    <a href="#how">原理</a>
+    <a href="#loop">核心循环</a>
+    <a href="#skills">14 项 Skills</a>
+    <a href="#flow">串联方式</a>
+    <a href="#laws">铁律</a>
+    <a href="#why">为何有效</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="kicker mono">给编码 Agent 的完整工程方法论 · v5.1.0</div>
+    <h1 class="title">
+      <span class="l1"><span class="in">SUPER</span></span>
+      <span class="l2"><span class="in">POWERS</span></span>
+    </h1>
+    <p class="lead">不是一堆提示词，而是一套<b>会自动触发</b>的可组合 skills。当你说"我们来做个东西"时，它不会直接写代码——而是先<b>退一步，问你到底想要什么</b>。</p>
+    <div class="stat-row mono">
+      <div class="stat"><span class="dot"></span>14 项 SKILLS</div>
+      <div class="stat"><span class="dot"></span>零依赖</div>
+      <div class="stat"><span class="dot"></span>会话启动即注入 BOOTSTRAP</div>
+      <div class="stat"><span class="dot"></span>SUBAGENT 驱动</div>
+    </div>
+  </div>
+  <div class="scrollcue mono"><span class="bar"></span>向下滚动 · 拆解设计</div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">01 / 原理</span>
+  </div>
+  <div class="narr">
+    <div class="rail mono">核心理念<br/>The Idea</div>
+    <div class="body">
+      <p>它从你打开 Agent 的那一刻就开始工作。一旦察觉到你在构建东西，它<strong>不会直接跳进去写代码</strong>。相反，它会退一步，问你<em>真正</em>想做的是什么。</p>
+      <p>等它从对话中<strong>逼出一份 spec</strong>，会把它切成小到你真能读完的块，逐段拿给你确认。设计签字后，它写出一份连"一个热情但品味糟糕、毫无判断力、对测试反感的junior工程师"都能照着做的<strong>实施计划</strong>。</p>
+      <p>然后你说"go"——它启动 <em>subagent 驱动开发</em>，为每个任务派出全新的 subagent，检查并审查它们的工作，再继续前进。因为这些 skills <strong>会自动触发</strong>，你什么都不用做。你的 Agent 就这么有了超能力。</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- CORE LOOP -->
+<section id="loop"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">02 / 核心循环</span>
+    <h2 class="sec-title">从想法到合并的<br/>流水线</h2>
+  </div>
+  <p class="sec-sub">点击每个节点展开它的设计细节。一条电流从头贯穿到尾——每一步都有自己的 skill 把守。</p>
+  <div class="loop" id="loopEl"><!-- steps injected --></div>
+</div></section>
+
+<!-- SKILLS -->
+<section id="skills"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">03 / SKILLS</span>
+    <h2 class="sec-title">14 项可组合技能</h2>
+  </div>
+  <p class="sec-sub">每个 skill 都是塑造 Agent 行为的"代码"，不是散文。按类别筛选，点击卡片看设计要点。<span class="red">■</span> 刚性（必须照做）<span class="volt"> ■</span> 硬门禁 <span style="color:var(--blue)">■</span> 弹性（按情境调整）</p>
+  <div class="filters mono" id="filters"></div>
+  <div class="grid" id="skillGrid"></div>
+</div></section>
+
+<!-- FLOW / 串联方式 -->
+<section id="flow"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">04 / 串联方式</span>
+    <h2 class="sec-title">不是脚本,<br/>是触发式交接网络</h2>
+  </div>
+  <p class="sec-sub">14 个 skill 之间没有写死的调用顺序。串联它们的"形式"有三个性质——一个常驻调度器在顶上路由,交接全靠<span class="volt">条件触发</span>,而且可以分支、可以被中断再回到原处。</p>
+
+  <div class="props mono">
+    <div class="prop"><span class="n">A</span> 可路由 · <b>常驻调度器</b>按 1% 规则把每条消息送给对的 skill</div>
+    <div class="prop"><span class="n">B</span> 可分支 · 执行阶段<b>三种模式择一</b></div>
+    <div class="prop"><span class="n">C</span> 可中断 · <b>调试随时插入</b>,修完回到原处</div>
+  </div>
+
+  <div class="flowstage" id="flowstage">
+  <svg class="ix-overlay" id="ixOverlay"><path class="ix-path" id="ixPath"/><circle class="ix-dot" id="ixDot" r="5"/></svg>
+  <div class="fmap" id="fmap">
+    <!-- dispatcher -->
+    <div class="dispatch" id="dispatch">
+      <span class="badge mono">常驻 · ALWAYS-ON</span>
+      <div class="dlabel"><b>using-superpowers</b> · 调度器</div>
+      <div class="dsub">每条消息先过它 —— "哪怕 1% 可能相关,也必须调用对应 skill"</div>
+      <div class="tap">▶ 点这里 · 高亮所有触发条件</div>
+    </div>
+
+    <div class="edge"><div class="line"></div><div class="trig">察觉到「要构建东西」</div><div class="line b"></div></div>
+    <div class="fnode"><span class="fn-name">brainstorming</span><span class="fn-role">逼出 SPEC · 门禁</span></div>
+
+    <div class="edge"><div class="line"></div><div class="trig">设计获批准 · HARD-GATE 打开</div><div class="line b"></div></div>
+    <div class="fnode"><span class="fn-name">writing-plans</span><span class="fn-role">拆成小任务</span></div>
+
+    <div class="edge"><div class="line"></div><div class="trig">计划就绪 · 需要隔离工作区</div><div class="line b"></div></div>
+    <div class="fnode"><span class="fn-name">using-git-worktrees</span><span class="fn-role">隔离 WORKTREE</span></div>
+
+    <div class="edge"><div class="line"></div><div class="trig">开始执行 —— 三种模式择一 ↓</div><div class="line b"></div></div>
+    <div class="fork">
+      <div class="fk-h mono">FORK · 执行模式分支</div>
+      <div class="fk-grid">
+        <div class="fk"><div class="nm">executing-plans</div><div class="ds">独立会话执行,带审查检查点</div></div>
+        <div class="fk"><div class="nm">subagent-driven-development</div><div class="ds">当前会话,每任务派一个 fresh subagent</div></div>
+        <div class="fk"><div class="nm">dispatching-parallel-agents</div><div class="ds">2+ 个独立任务时并行派发</div></div>
+      </div>
+    </div>
+
+    <div class="edge"><div class="line"></div><div class="trig">进入每个任务的内层循环</div><div class="line b"></div></div>
+    <div class="fnode" id="node-tdd"><span class="fn-name">test-driven-development</span><span class="fn-role">⟲ RED · GREEN · REFACTOR</span></div>
+
+    <div class="edge"><div class="line"></div><div class="trig">声称「完成」之前</div><div class="line b"></div></div>
+    <div class="fnode"><span class="fn-name">verification-before-completion</span><span class="fn-role">先证据后断言</span></div>
+
+    <div class="edge"><div class="line"></div><div class="trig">任务 / 特性完成</div><div class="line b"></div></div>
+    <div class="pair">
+      <div class="fnode"><span class="fn-name">requesting-code-review</span><span class="fn-role">派审查者</span></div>
+      <div class="arrowx mono">→</div>
+      <div class="fnode"><span class="fn-name">receiving-code-review</span><span class="fn-role">核实后采纳</span></div>
+    </div>
+
+    <div class="edge"><div class="line"></div><div class="trig">实现完成 · 测试全过</div><div class="line b"></div></div>
+    <div class="fnode"><span class="fn-name">finishing-a-development-branch</span><span class="fn-role">MERGE / PR / 清理</span></div>
+  </div>
+
+  <!-- interrupt + meta -->
+  <div class="aux">
+    <div class="ax intr" id="intrCard">
+      <span class="axk mono">INTERRUPT · 任意点插入</span>
+      <h4>出现 bug 就中断</h4>
+      <div class="nm mono">systematic-debugging</div>
+      <p>执行、测试、验证的<b>任何一步</b>出现 bug / 测试失败 / 异常,主线立即让位给它。"没找到根因不许动手"——修复根因后<b>回到中断处</b>继续。</p>
+      <div class="ixhint mono">▶ 点击演示:中断 → 修根因 → 回到原处</div>
+    </div>
+    <div class="ax meta">
+      <span class="axk mono">META · 独立循环</span>
+      <h4>造工具的工具</h4>
+      <div class="nm mono">writing-skills</div>
+      <p>当任务本身是<b>创建 / 编辑一个 skill</b> 时进入。它不在主开发流水线上,而是一条平行的元循环——用同样的 brainstorm → 测试 → 验证纪律去打磨 skill 自身。</p>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<!-- IRON LAWS -->
+<section id="laws"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">05 / 铁律</span>
+    <h2 class="sec-title">不可协商的<br/>IRON LAWS</h2>
+  </div>
+  <p class="sec-sub">Superpowers 把关键纪律写成绝对句式——"违背字面，就是违背精神"。这是它对抗 Agent 自我合理化的核心武器。</p>
+  <div class="laws">
+    <div class="law">
+      <div class="from mono"><span class="d"></span>test-driven-development</div>
+      <div class="rule">没有失败的测试，<br/>就不写生产代码</div>
+      <div class="gloss">先写了代码？<em>删掉，重来</em>。不留作"参考"，不"改改"再写测试。如果你没亲眼看着测试失败，你根本不知道它测的对不对。</div>
+    </div>
+    <div class="law">
+      <div class="from mono"><span class="d"></span>systematic-debugging</div>
+      <div class="rule">没找到根因，<br/>就不动手修</div>
+      <div class="gloss">随机修补浪费时间、制造新 bug。<em>对症 = 失败</em>。完成根因调查（Phase 1）之前，你没资格提出任何修复方案。</div>
+    </div>
+    <div class="law volt">
+      <div class="from mono"><span class="d"></span>brainstorming</div>
+      <div class="rule">设计未获批准，<br/>绝不写一行代码</div>
+      <div class="gloss">HARD-GATE 适用于<em>每一个</em>项目，无论看起来多简单。"太简单不需要设计"正是未经审视的假设造成最多浪费的地方。</div>
+    </div>
+    <div class="law volt">
+      <div class="from mono"><span class="d"></span>verification-before-completion</div>
+      <div class="rule">先有证据，<br/>再下结论</div>
+      <div class="gloss">声称"完成 / 修好 / 通过"之前，必须真的跑命令、确认输出。<em>Evidence before assertions, always.</em></div>
+    </div>
+    <div class="law volt">
+      <div class="from mono"><span class="d"></span>using-superpowers</div>
+      <div class="rule">哪怕只有 1% 可能<br/>相关，也必须调用</div>
+      <div class="gloss">技能检查发生在<em>任何回应之前</em>——包括澄清提问。"这只是个简单问题"是合理化的信号：问题也是任务。</div>
+    </div>
+  </div>
+</div></section>
+
+<!-- WHY -->
+<section id="why"><div class="wrap reveal">
+  <div class="sec-head">
+    <span class="sec-num mono">06 / 为何有效</span>
+    <h2 class="sec-title">行为设计的<br/>巧思</h2>
+  </div>
+  <p class="sec-sub">Superpowers 真正精巧的地方不在功能，而在它如何<i>塑造 Agent 的行为</i>。</p>
+  <div class="why">
+    <div class="cell">
+      <div class="ix mono">A</div>
+      <h4>自动触发的<br/>Bootstrap</h4>
+      <p>会话启动时注入 <code>using-superpowers</code>。正是这个引导让所有 skills 在正确时机自动激活——没有它，skills 只是躺在磁盘上的死代码。</p>
+    </div>
+    <div class="cell">
+      <div class="ix mono">B</div>
+      <h4>点名"合理化"<br/>的 Red Flags 表</h4>
+      <p>每个纪律性 skill 都附一张表，把 Agent 会用来逃避纪律的内心独白逐条列出，并立即反驳。让借口无处遁形。</p>
+    </div>
+    <div class="cell">
+      <div class="ix mono">C</div>
+      <h4>"你的 human partner"<br/>这一措辞</h4>
+      <p>刻意不用"用户"。这种措辞把 Agent 摆在<i>保护搭档</i>的位置上——是经过调优、不可随意替换的行为锚点。</p>
+    </div>
+    <div class="cell">
+      <div class="ix mono">D</div>
+      <h4>Subagent 拿到的是<br/>精心裁剪的上下文</h4>
+      <p>审查者 subagent 永远拿不到你的会话历史，只拿到为评估精心准备的上下文。既让它聚焦成果，又为主线保住宝贵的 context。</p>
+    </div>
+    <div class="cell">
+      <div class="ix mono">E</div>
+      <h4>绝对句式的<br/>Iron Laws</h4>
+      <p>"NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST"。全大写、无例外的措辞，比温和的建议更能抵抗"就这一次"的滑坡。</p>
+    </div>
+    <div class="cell">
+      <div class="ix mono">F</div>
+      <h4>零依赖 +<br/>可组合</h4>
+      <p>纯 skills + hooks，不引入任何第三方依赖。流程技能决定"怎么做"，实现技能决定"做什么"，按需叠加。</p>
+    </div>
+  </div>
+
+  <div class="rt">
+    <div class="rt-head mono"><div>内心独白（借口）</div><div>现实（反驳）</div></div>
+    <div class="row"><div>"这只是个简单问题"</div><div>问题就是任务。检查 skills。</div></div>
+    <div class="row"><div>"我得先了解更多上下文"</div><div>技能检查在澄清提问之前。</div></div>
+    <div class="row"><div>"让我先快速看看 git/文件"</div><div>文件缺少对话上下文。先检查 skills。</div></div>
+    <div class="row"><div>"这次跳过 TDD 就好"</div><div>停。那是合理化。</div></div>
+    <div class="row"><div>"这个 bug 看起来很简单"</div><div>简单的 bug 也有根因。</div></div>
+  </div>
+</div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="big">YOUR AGENT<br/>JUST HAS<br/>SUPERPOWERS.</div>
+    <div class="meta mono">
+      拆解自实际 skill 文件<br/>
+      claude-plugins-official / superpowers · v5.1.0<br/>
+      <a href="https://github.com/sponsors/obra" target="_blank">by Jesse / obra ↗</a><br/>
+      <span style="color:var(--muted-2)">交互式设计页 · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------- core loop data ---------- */
+const steps = [
+  { n:'1', skill:'brainstorming', title:'Brainstorm',
+    short:'把想法逼成一份获批的 spec',
+    pull:'"在你展示设计、用户批准之前，绝不写任何代码。"',
+    items:['逐个提问（一次一个），厘清目的 / 约束 / 成功标准','提出 2–3 种方案 + 推荐','分段呈现设计，每段都要确认','spec 存到 docs/superpowers/specs/ 并提交'] },
+  { n:'2', skill:'writing-plans', title:'Write Plan',
+    short:'把 spec 拆成 bite-sized 任务',
+    pull:'"假设工程师对代码库零上下文，且品味存疑。"',
+    items:['每步是一个动作（2–5 分钟）','先映射要改哪些文件、各自职责','DRY · YAGNI · TDD · 频繁提交','计划清晰到 junior 也能照做'] },
+  { n:'3', skill:'using-git-worktrees', title:'Isolate',
+    short:'在隔离的 worktree 里开工',
+    pull:'"特性工作需要与当前工作区隔离。"',
+    items:['用原生工具或 git worktree 建立隔离工作区','不污染主分支 / 当前 checkout','执行计划前就位'] },
+  { n:'4', skill:'subagent-driven-development', title:'Execute',
+    short:'每个任务派一个全新 subagent',
+    pull:'"每任务后两阶段审查：先查 spec 合规，再查代码质量。"',
+    items:['每个独立任务 = 一个 fresh subagent','阶段一：spec 合规审查','阶段二：代码质量审查','审完再推进下一个任务'] },
+  { n:'5', skill:'test-driven-development', title:'Red · Green · Refactor',
+    short:'内层循环：先红、后绿、再重构',
+    pull:'"没看着测试失败，你就不知道它测得对不对。"',
+    items:['RED：写失败的测试','验证它正确地失败','GREEN：写最小代码让它通过','REFACTOR：在全绿状态下清理'] },
+  { n:'6', skill:'verification-before-completion', title:'Verify',
+    short:'下结论前先拿出证据',
+    pull:'"Evidence before assertions, always."',
+    items:['真的运行验证命令','确认输出，而非假设','声称"完成 / 通过"之前完成此步'] },
+  { n:'7', skill:'requesting-code-review', title:'Review',
+    short:'派审查者 subagent 拦截问题',
+    pull:'"审查者拿到精心裁剪的上下文——绝非你的会话历史。"',
+    items:['让 reviewer 聚焦成果而非你的思路','保住主线 context','在问题级联前拦下它'] },
+  { n:'8', skill:'finishing-a-development-branch', title:'Finish',
+    short:'合并 / PR / 清理',
+    pull:'"实现完成、测试全过后，决定如何整合工作。"',
+    items:['结构化呈现：merge、PR 或清理','完成开发分支的收尾','干净地落地'] },
+];
+
+const loopEl = document.getElementById('loopEl');
+steps.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className='step'+(i===0?' open':'');
+  el.innerHTML = `
+    <div class="gutter"><div class="node">${s.n}</div></div>
+    <div class="card">
+      <h3>${s.title} <span class="tag mono">${s.skill}</span> <span class="plus">+</span></h3>
+      <div class="short">${s.short}</div>
+      <div class="detail"><div class="inner">
+        <div class="pull">${s.pull}</div>
+        <ul>${s.items.map(x=>`<li>${x}</li>`).join('')}</ul>
+      </div></div>
+    </div>`;
+  el.addEventListener('click',()=>{
+    const wasOpen = el.classList.contains('open');
+    document.querySelectorAll('.step').forEach(x=>x.classList.remove('open'));
+    if(!wasOpen) el.classList.add('open');
+  });
+  loopEl.appendChild(el);
+});
+
+/* ---------- skills data ---------- */
+const cats = {
+  process:{label:'流程 / Process',color:'#c8f135'},
+  execute:{label:'规划 & 执行',color:'#5fa8ff'},
+  quality:{label:'质量 / Quality',color:'#ff4b39'},
+  meta:{label:'元 / 生命周期',color:'#b98bff'},
+};
+const skills = [
+  {name:'using-superpowers',cat:'process',type:'rigid',desc:'会话开场即建立"如何找到并使用 skills"——要求在任何回应（含澄清提问）之前先调用 Skill。整套体系的引导。'},
+  {name:'brainstorming',cat:'process',type:'gate',desc:'任何创造性工作前必用。通过自然对话把想法变成设计与 spec；HARD-GATE：设计获批前不写码。'},
+  {name:'systematic-debugging',cat:'process',type:'rigid',desc:'遇到任何 bug / 测试失败 / 异常先用。四个阶段，根因调查在前——对症修复即失败。'},
+  {name:'writing-plans',cat:'execute',type:'flex',desc:'有了 spec 后、动代码前写实施计划。bite-sized 任务，假设工程师零上下文、品味存疑。'},
+  {name:'executing-plans',cat:'execute',type:'flex',desc:'在独立会话中执行书面计划，带审查检查点。'},
+  {name:'subagent-driven-development',cat:'execute',type:'flex',desc:'在当前会话执行计划：每任务派 fresh subagent，每步两阶段审查（spec 合规→代码质量）。'},
+  {name:'dispatching-parallel-agents',cat:'execute',type:'flex',desc:'面对 2+ 个无共享状态、无顺序依赖的独立任务时并行派发。'},
+  {name:'using-git-worktrees',cat:'execute',type:'flex',desc:'开始需要隔离的特性工作、或执行计划前——用原生工具或 git worktree 建立隔离工作区。'},
+  {name:'test-driven-development',cat:'quality',type:'rigid',desc:'实现任何特性 / 修复前先写测试。铁律：没有失败测试就不写生产代码；先写的代码要删掉重来。'},
+  {name:'verification-before-completion',cat:'quality',type:'rigid',desc:'声称"完成 / 修好 / 通过"前，必须运行验证命令并确认输出。先证据，后断言。'},
+  {name:'requesting-code-review',cat:'quality',type:'flex',desc:'完成任务、做完大特性或合并前，派 reviewer subagent 拦截问题——给它精心裁剪的上下文。'},
+  {name:'receiving-code-review',cat:'quality',type:'rigid',desc:'收到审查反馈、实施建议前用。要求技术严谨与核实，而非表演式附和或盲目照做。'},
+  {name:'writing-skills',cat:'meta',type:'flex',desc:'创建 / 编辑 skill，或部署前验证 skill 是否生效时用。'},
+  {name:'finishing-a-development-branch',cat:'meta',type:'flex',desc:'实现完成、测试全过后，结构化呈现 merge / PR / 清理三种整合选项。'},
+];
+const typeLabel = {rigid:'刚性',gate:'门禁',flex:'弹性'};
+
+const grid = document.getElementById('skillGrid');
+function renderSkills(filter){
+  grid.innerHTML='';
+  skills.filter(s=>!filter||filter==='all'||s.cat===filter).forEach(s=>{
+    const el=document.createElement('div');
+    el.className='skill';
+    el.style.setProperty('--cat',cats[s.cat].color);
+    el.innerHTML=`
+      <div class="top">
+        <div class="name">${s.name}</div>
+        <div class="badge ${s.type} mono">${typeLabel[s.type]}</div>
+      </div>
+      <div class="cat-label mono">${cats[s.cat].label}</div>
+      <div class="blurb">${s.desc}</div>
+      <div class="hint mono">+ 详情</div>`;
+    el.addEventListener('click',()=>el.classList.toggle('open'));
+    grid.appendChild(el);
+  });
+}
+const filtersEl=document.getElementById('filters');
+const allChips=[['all','全部 14 项',null],...Object.entries(cats).map(([k,v])=>[k,v.label,v.color])];
+allChips.forEach(([k,label,color],i)=>{
+  const c=document.createElement('button');
+  c.className='chip'+(i===0?' on':'');
+  c.innerHTML=(color?`<span class="c" style="background:${color}"></span>`:'')+label;
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    renderSkills(k);
+  });
+  filtersEl.appendChild(c);
+});
+renderSkills('all');
+
+/* ---------- flow: dispatcher routing highlight ---------- */
+const dispatch=document.getElementById('dispatch');
+const fmap=document.getElementById('fmap');
+if(dispatch&&fmap){
+  dispatch.addEventListener('click',()=>fmap.classList.toggle('routing'));
+}
+
+/* ---------- flow: interrupt animation (中断 → 回到原处) ---------- */
+const intrCard=document.getElementById('intrCard');
+const stage=document.getElementById('flowstage');
+const ixSvg=document.getElementById('ixOverlay');
+const ixPath=document.getElementById('ixPath');
+const ixDot=document.getElementById('ixDot');
+const tddNode=document.getElementById('node-tdd');
+let ixBusy=false;
+function ptOf(el,side){
+  const sb=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
+  if(side==='right') return {x:r.right-sb.left, y:r.top-sb.top+r.height/2};
+  return {x:r.left-sb.left+r.width/2, y:r.top-sb.top};
+}
+function ixSize(){ if(ixSvg&&stage){ixSvg.setAttribute('width',stage.clientWidth);ixSvg.setAttribute('height',stage.clientHeight);} }
+function travel(reverse,onDone){
+  const len=ixPath.getTotalLength(), dur=780, t0=performance.now();
+  ixPath.style.strokeDasharray=len;
+  function frame(now){
+    let p=Math.min(1,(now-t0)/dur);
+    const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    ixPath.style.strokeDashoffset = reverse ? (len*ease) : (len*(1-ease));
+    const at = reverse ? (1-ease) : ease;
+    const pt=ixPath.getPointAtLength(len*at);
+    ixDot.setAttribute('cx',pt.x); ixDot.setAttribute('cy',pt.y); ixDot.style.opacity='1';
+    if(p<1) requestAnimationFrame(frame); else onDone&&onDone();
+  }
+  requestAnimationFrame(frame);
+}
+function animateInterrupt(){
+  if(ixBusy||!stage||!tddNode||!intrCard) return; ixBusy=true;
+  ixSize();
+  const a=ptOf(tddNode,'right'), b=ptOf(intrCard,'top');
+  ixPath.setAttribute('d',`M ${a.x} ${a.y} C ${a.x+130} ${a.y+10}, ${b.x+50} ${b.y-130}, ${b.x} ${b.y}`);
+  ixSvg.classList.remove('returning');
+  ixPath.style.opacity='1';
+  tddNode.classList.remove('fixed'); tddNode.classList.add('bugging');
+  travel(false,()=>{                        // 出现 bug -> 让位给 debugger
+    intrCard.classList.add('firing');
+    setTimeout(()=>{                         // 找到根因 · 修复
+      ixSvg.classList.add('returning');
+      travel(true,()=>{                      // 回到中断处
+        intrCard.classList.remove('firing');
+        tddNode.classList.remove('bugging'); tddNode.classList.add('fixed');
+        ixDot.style.opacity='0'; ixPath.style.opacity='0';
+        setTimeout(()=>{tddNode.classList.remove('fixed'); ixBusy=false;},1100);
+      });
+    },680);
+  });
+}
+if(intrCard) intrCard.addEventListener('click',animateInterrupt);
+window.addEventListener('resize',ixSize);
+
+/* ---------- reveal on scroll ---------- */
+const io=new IntersectionObserver((es)=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target);}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ---------- nav active state ---------- */
+const navA=[...document.querySelectorAll('nav.links a')];
+const secs=navA.map(a=>document.querySelector(a.getAttribute('href')));
+const navIo=new IntersectionObserver((es)=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      navA.forEach(a=>a.classList.remove('active'));
+      const i=secs.indexOf(e.target);
+      if(i>=0&&navA[i]) navA[i].classList.add('active');
+    }
+  });
+},{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>s&&navIo.observe(s));
+</script>
+</body>
+</html>
