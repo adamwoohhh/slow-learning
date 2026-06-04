@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "skill-evo": {
+      "source": "default/public",
+      "sourceType": "byted",
+      "computedHash": "ff4647495833b65e247adfd4551011897096d0c8f44653ca890ce1f00f2e040b"
+    }
+  }
+}

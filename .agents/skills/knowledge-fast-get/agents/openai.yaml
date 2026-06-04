@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowledge Fast Get"
+  short_description: "Quickly master complex technical concepts"
+  default_prompt: "Use $knowledge-fast-get to help me understand a complex technical concept."
